@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Inventario - SIST INVENT</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark bg-dark sticky-top">
+        <div class="container-fluid">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-box-seam"></i> SIST INVENT - Gestión de Inventario
+            </span>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-info" id="userRoleBadge">Admin</span>
+                <button class="btn btn-sm btn-outline-light" id="logoutBtn">
+                    <i class="bi bi-box-arrow-right"></i> Salir
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Login Modal -->
+    <div class="modal fade" id="loginModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-body p-5 text-center bg-light">
+                    <h2 class="mb-4"><i class="bi bi-box-seam text-primary"></i> SIST INVENT</h2>
+                    <p class="text-muted mb-4">Sistema de Gestión de Inventario Empresarial</p>
+                    <div class="d-grid gap-3">
+                        <button type="button" class="btn btn-lg btn-primary" onclick="app.login('admin')">
+                            <i class="bi bi-shield-lock"></i> Login como Administrador
+                        </button>
+                        <button type="button" class="btn btn-lg btn-info" onclick="app.login('empleado')">
+                            <i class="bi bi-person"></i> Login como Empleado
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container-fluid py-4" id="mainContainer" style="display: none;">
+        <div class="row">
+            <!-- Sidebar -->
+            <div class="col-lg-3 mb-4">
+                <div class="card border-0 bg-light sticky-sidebar">
+                    <div class="card-body">
+                        <h5 class="card-title mb-3">
+                            <i class="bi bi-list-ul"></i> Menú
+                        </h5>
+                        <div class="list-group list-group-flush">
+                            <button class="list-group-item list-group-item-action" onclick="app.showView('dashboard')">
+                                <i class="bi bi-graph-up"></i> Dashboard
+                            </button>
+                            <button class="list-group-item list-group-item-action" onclick="app.showView('productos')">
+                                <i class="bi bi-box"></i> Productos
+                            </button>
+                            <button class="list-group-item list-group-item-action" onclick="app.showView('movimientos')">
+                                <i class="bi bi-arrow-left-right"></i> Movimientos
+                            </button>
+                            <button class="list-group-item list-group-item-action admin-only" onclick="app.showView('categorias')" style="display: none;">
+                                <i class="bi bi-tags"></i> Categorías
+                            </button>
+                            <button class="list-group-item list-group-item-action admin-only" onclick="app.showView('reportes')" style="display: none;">
+                                <i class="bi bi-file-earmark-bar-graph"></i> Reportes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="col-lg-9">
+                <!-- Dashboard View -->
+                <div id="dashboardView" class="view-section">
+                    <h2 class="mb-4"><i class="bi bi-graph-up"></i> Dashboard</h2>
+                    
+                    <!-- Stats Cards -->
+                    <div class="row mb-4">
+                        <div class="col-md-3 mb-3">
+                            <div class="card stat-card border-0 bg-primary text-white">
+                                <div class="card-body">
+                                    <h6 class="card-title">Total Productos</h6>
+                                    <h3 id="statTotalProductos">0</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card stat-card border-0 bg-success text-white">
+                                <div class="card-body">
+                                    <h6 class="card-title">Stock Total</h6>
+                                    <h3 id="statTotalStock">0</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card stat-card border-0 bg-warning text-white">
+                                <div class="card-body">
+                                    <h6 class="card-title">Bajo Stock</h6>
+                                    <h3 id="statBajoStock">0</h3>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <div class="card stat-card border-0 bg-info text-white">
+                                <div class="card-body">
+                                    <h6 class="card-title">Ingresos Ventas</h6>
+                                    <h3 id="statIngresoVentas">$0</h3>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Products -->
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="bi bi-star-fill text-warning"></i> Productos Más Movidos</h6>
+                                </div>
+                                <div class="card-body" id="topProductosContainer">
+                                    <p class="text-muted">Sin datos</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-4">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="bi bi-cash-coin text-success"></i> Mayor Ingreso por Venta</h6>
+                                </div>
+                                <div class="card-body" id="productosIngresoContainer">
+                                    <p class="text-muted">Sin datos</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Productos View -->
+                <div id="productosView" class="view-section" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="bi bi-box"></i> Gestión de Productos</h2>
+                        <button class="btn btn-primary admin-only" onclick="app.openProductModal()" style="display: none;">
+                            <i class="bi bi-plus-circle"></i> Nuevo Producto
+                        </button>
+                    </div>
+
+                    <div class="card border-0">
+                        <div class="card-body">
+                            <!-- Search/Filter -->
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <input type="text" class="form-control" placeholder="Buscar productos..." id="searchProductos" onkeyup="app.filterProductos()">
+                                </div>
+                                <div class="col-md-6">
+                                    <select class="form-select" id="filterCategoria" onchange="app.filterProductos()">
+                                        <option value="">Todas las categorías</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Products Table -->
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Código</th>
+                                            <th>Nombre</th>
+                                            <th>Categoría</th>
+                                            <th>Stock</th>
+                                            <th>Precio</th>
+                                            <th>Estado</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="productosTableBody">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Movimientos View -->
+                <div id="movimientosView" class="view-section" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="bi bi-arrow-left-right"></i> Registrar Movimiento</h2>
+                    </div>
+
+                    <!-- Form -->
+                    <div class="row mb-4">
+                        <div class="col-lg-6">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">Nuevo Movimiento</h6>
+                                </div>
+                                <div class="card-body">
+                                    <form id="movimientoForm">
+                                        <div class="mb-3">
+                                            <label class="form-label">Tipo de Movimiento</label>
+                                            <select class="form-select" id="tipoMovimiento" required>
+                                                <option value="">Seleccionar...</option>
+                                                <option value="entrada">Entrada (Compra)</option>
+                                                <option value="salida">Salida (Venta/Pérdida)</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Producto</label>
+                                            <select class="form-select" id="productoMovimiento" required>
+                                                <option value="">Seleccionar producto...</option>
+                                            </select>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Cantidad</label>
+                                            <input type="number" class="form-control" id="cantidadMovimiento" min="1" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label">Notas</label>
+                                            <textarea class="form-control" id="notasMovimiento" rows="3"></textarea>
+                                        </div>
+                                        <button type="submit" class="btn btn-success w-100">
+                                            <i class="bi bi-check-circle"></i> Registrar Movimiento
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-6">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0">Historial de Movimientos</h6>
+                                </div>
+                                <div class="card-body" id="historialMovimientos" style="max-height: 500px; overflow-y: auto;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Categorías View -->
+                <div id="categoriasView" class="view-section" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="bi bi-tags"></i> Gestión de Categorías</h2>
+                        <button class="btn btn-primary" onclick="app.openCategoriaModal()">
+                            <i class="bi bi-plus-circle"></i> Nueva Categoría
+                        </button>
+                    </div>
+
+                    <div class="card border-0">
+                        <div class="card-body">
+                            <div class="row" id="categoriasContainer">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reportes View -->
+                <div id="reportesView" class="view-section" style="display: none;">
+                    <h2 class="mb-4"><i class="bi bi-file-earmark-bar-graph"></i> Reportes Avanzados</h2>
+
+                    <!-- Tabs para Reportes y Estadísticas -->
+                    <ul class="nav nav-tabs mb-4" id="reportesTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="reportes-tab" data-bs-toggle="tab" data-bs-target="#reportes-content" type="button" role="tab" aria-controls="reportes-content" aria-selected="true">
+                                <i class="bi bi-file-earmark-text"></i> Reportes
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="estadisticas-tab" data-bs-toggle="tab" data-bs-target="#estadisticas-content" type="button" role="tab" aria-controls="estadisticas-content" aria-selected="false">
+                                <i class="bi bi-graph-up"></i> Estadísticas
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="reportesTabContent">
+                        <!-- Tab de Reportes -->
+                        <div class="tab-pane fade show active" id="reportes-content" role="tabpanel" aria-labelledby="reportes-tab">
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="bi bi-box-seam"></i> Análisis de Productos</h6>
+                                </div>
+                                <div class="card-body" id="reporteProductos">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="bi bi-arrow-left-right"></i> Análisis de Movimientos</h6>
+                                </div>
+                                <div class="card-body" id="reporteMovimientos">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="bi bi-cash-coin"></i> Análisis de Ventas General</h6>
+                                </div>
+                                <div class="card-body" id="reporteVentas">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="bi bi-graph-up-arrow"></i> Ventas por Categoría</h6>
+                                </div>
+                                <div class="card-body" style="max-height: 400px; overflow-y: auto;" id="reporteVentasCategoria">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detalle de Ventas -->
+                    <div class="card border-0 mb-4">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="bi bi-list-check"></i> Detalle de Todas las Ventas</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover table-sm">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>Fecha</th>
+                                            <th>Producto</th>
+                                            <th>Código</th>
+                                            <th>Categoría</th>
+                                            <th>Cantidad</th>
+                                            <th>Precio</th>
+                                            <th>Monto</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="detalleVentasTable">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card border-0">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0"><i class="bi bi-download"></i> Exportar Datos</h6>
+                        </div>
+                        <div class="card-body">
+                            <button class="btn btn-success me-2" onclick="app.exportarJSON()">
+                                <i class="bi bi-download"></i> Descargar JSON
+                            </button>
+                            <button class="btn btn-warning me-2" onclick="app.exportarCSV()">
+                                <i class="bi bi-download"></i> Descargar CSV
+                            </button>
+                            <button class="btn btn-info me-2" onclick="app.exportarExcel()">
+                                <i class="bi bi-file-earmark-spreadsheet"></i> Descargar Excel
+                            </button>
+                            <button class="btn btn-danger" onclick="app.limpiarTodo()">
+                                <i class="bi bi-trash"></i> Limpiar Todo
+                            </button>
+                        </div>
+                    </div>
+                        </div>
+
+                        <!-- Tab de Estadísticas -->
+                        <div class="tab-pane fade" id="estadisticas-content" role="tabpanel" aria-labelledby="estadisticas-tab">
+                            <div class="row mb-4">
+                                <div class="col-lg-6">
+                                    <div class="card border-0">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0"><i class="bi bi-graph-up"></i> Ventas por Fecha</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <canvas id="chartVentasFecha" style="max-height: 300px;"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card border-0">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0"><i class="bi bi-pie-chart"></i> Ventas por Categoría</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <canvas id="chartVentasCategoria" style="max-height: 300px;"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-4">
+                                <div class="col-lg-6">
+                                    <div class="card border-0">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0"><i class="bi bi-bar-chart"></i> Top 5 Productos Vendidos</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <canvas id="chartProductosVendidos" style="max-height: 300px;"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card border-0">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0"><i class="bi bi-boxes"></i> Stock por Categoría</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <canvas id="chartStockCategoria" style="max-height: 300px;"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-4">
+                                <div class="col-lg-12">
+                                    <div class="card border-0">
+                                        <div class="card-header bg-light">
+                                            <h6 class="mb-0"><i class="bi bi-cash-coin"></i> Ingresos vs Movimientos</h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <canvas id="chartIngresosMovimientos" style="max-height: 350px;"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modales -->
+    <!-- Producto Modal -->
+    <div class="modal fade" id="productoModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title" id="productoModalTitle">Nuevo Producto</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="productoForm">
+                        <div class="mb-3">
+                            <label class="form-label">Código</label>
+                            <input type="text" class="form-control" id="productoCodigo" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Nombre</label>
+                            <input type="text" class="form-control" id="productoNombre" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Descripción</label>
+                            <textarea class="form-control" id="productoDescripcion" rows="3"></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Categoría</label>
+                                <select class="form-select" id="productoCategoria" required>
+                                </select>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Stock Inicial</label>
+                                <input type="number" class="form-control" id="productoStock" min="0" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Precio Unitario</label>
+                                <input type="number" class="form-control" id="productoPrecio" step="0.01" min="0" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Stock Mínimo</label>
+                                <input type="number" class="form-control" id="productoStockMinimo" min="0" required>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="app.guardarProducto()">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Categoría Modal -->
+    <div class="modal fade" id="categoriaModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title">Nueva Categoría</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="categoriaForm">
+                        <div class="mb-3">
+                            <label class="form-label">Nombre de Categoría</label>
+                            <input type="text" class="form-control" id="categoriaNombre" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Descripción</label>
+                            <textarea class="form-control" id="categoriaDescripcion" rows="3"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="app.guardarCategoria()">Guardar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
