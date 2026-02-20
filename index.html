@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <link rel="stylesheet" href="styles.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3.11.0/dist/index.min.js"></script>
 </head>
 <body>
     <!-- Navbar -->
@@ -17,6 +18,15 @@
                 <i class="bi bi-box-seam"></i> SIST INVENT - Gestión de Inventario
             </span>
             <div class="d-flex align-items-center gap-3">
+                <button class="btn btn-warning position-relative" id="carritoBtn" onclick="app.abrirCarrito()" title="Ver Carrito">
+                    <i class="bi bi-cart3"></i> Carrito
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="contadorCarrito" style="display: none;">
+                        0
+                    </span>
+                </button>
+                <button class="btn btn-sm btn-outline-light" id="darkModeBtn" onclick="app.toggleDarkMode()" title="Cambiar tema">
+                    <i class="bi bi-moon-stars"></i>
+                </button>
                 <span class="badge bg-info" id="userRoleBadge">Admin</span>
                 <button class="btn btn-sm btn-outline-light" id="logoutBtn">
                     <i class="bi bi-box-arrow-right"></i> Salir
@@ -27,18 +37,36 @@
 
     <!-- Login Modal -->
     <div class="modal fade" id="loginModal" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false">
-        <div class="modal-dialog modal-lg">
-            <div class="modal-content">
-                <div class="modal-body p-5 text-center bg-light">
-                    <h2 class="mb-4"><i class="bi bi-box-seam text-primary"></i> SIST INVENT</h2>
-                    <p class="text-muted mb-4">Sistema de Gestión de Inventario Empresarial</p>
-                    <div class="d-grid gap-3">
-                        <button type="button" class="btn btn-lg btn-primary" onclick="app.login('admin')">
-                            <i class="bi bi-shield-lock"></i> Login como Administrador
-                        </button>
-                        <button type="button" class="btn btn-lg btn-info" onclick="app.login('empleado')">
-                            <i class="bi bi-person"></i> Login como Empleado
-                        </button>
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg login-modal-content">
+                <div class="modal-body p-0">
+                    <!-- Header degradado -->
+                    <div class="login-header p-5 text-white text-center" style="background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);">
+                        <i class="bi bi-box-seam" style="font-size: 3rem; margin-bottom: 1rem; display: block;"></i>
+                        <h2 class="mb-0 fw-bold">SIST INVENT</h2>
+                        <p class="text-white-50 mb-0">Gestión de Inventario Empresarial</p>
+                    </div>
+                    
+                    <!-- Contenido -->
+                    <div class="p-5">
+                        <h5 class="mb-4 text-center text-dark fw-bold">Selecciona tu tipo de acceso</h5>
+                        <div class="d-grid gap-3">
+                            <button type="button" class="btn btn-primary btn-lg rounded-lg login-btn" onclick="app.login('admin')">
+                                <i class="bi bi-shield-check me-2"></i>
+                                <span class="fw-bold">Administrador</span>
+                                <small class="d-block text-white-50 mt-1">Acceso total al sistema</small>
+                            </button>
+                            <button type="button" class="btn btn-success btn-lg rounded-lg login-btn" onclick="app.login('empleado')">
+                                <i class="bi bi-person-badge me-2"></i>
+                                <span class="fw-bold">Empleado</span>
+                                <small class="d-block text-white-50 mt-1">Acceso a funciones básicas</small>
+                            </button>
+                        </div>
+                        <hr class="my-4">
+                        <div class="alert alert-info alert-sm" role="alert">
+                            <i class="bi bi-info-circle me-2"></i>
+                            <small>Selecciona tu rol para acceder al sistema</small>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -70,6 +98,12 @@
                             </button>
                             <button class="list-group-item list-group-item-action admin-only" onclick="app.showView('reportes')" style="display: none;">
                                 <i class="bi bi-file-earmark-bar-graph"></i> Reportes
+                            </button>
+                            <button class="list-group-item list-group-item-action admin-only" onclick="app.showView('empleados')" style="display: none;">
+                                <i class="bi bi-people"></i> Empleados
+                            </button>
+                            <button class="list-group-item list-group-item-action" onclick="app.showView('clientes')">
+                                <i class="bi bi-person-vcard"></i> Clientes/Compradores
                             </button>
                         </div>
                     </div>
@@ -154,15 +188,35 @@
 
                     <div class="card border-0">
                         <div class="card-body">
+                            <!-- Alerts Stock Bajo -->
+                            <div id="alertasStockBajo" class="mb-3"></div>
+
                             <!-- Search/Filter -->
                             <div class="row mb-4">
                                 <div class="col-md-6">
                                     <input type="text" class="form-control" placeholder="Buscar productos..." id="searchProductos" onkeyup="app.filterProductos()">
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-md-3">
                                     <select class="form-select" id="filterCategoria" onchange="app.filterProductos()">
                                         <option value="">Todas las categorías</option>
                                     </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <button class="btn btn-sm btn-outline-secondary w-100" onclick="app.abrirFiltrosAvanzados()">
+                                        <i class="bi bi-funnel"></i> Filtros Avanzados
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Botones de Acciones -->
+                            <div class="row mb-3">
+                                <div class="col-12">
+                                    <button class="btn btn-sm btn-outline-success" onclick="app.abrirReportes()">
+                                        <i class="bi bi-file-earmark-pdf"></i> Generar Reporte
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-info" onclick="app.mostrarHistorialPrecios()">
+                                        <i class="bi bi-graph-up"></i> Historial de Precios
+                                    </button>
                                 </div>
                             </div>
 
@@ -205,12 +259,49 @@
                                     <form id="movimientoForm">
                                         <div class="mb-3">
                                             <label class="form-label">Tipo de Movimiento</label>
-                                            <select class="form-select" id="tipoMovimiento" required>
+                                            <select class="form-select" id="tipoMovimiento" required onchange="app.toggleCamposCliente()">
                                                 <option value="">Seleccionar...</option>
                                                 <option value="entrada">Entrada (Compra)</option>
                                                 <option value="salida">Salida (Venta/Pérdida)</option>
                                             </select>
                                         </div>
+                                        
+                                        <!-- Campos de Cliente (solo para Salida) -->
+                                        <div id="camposCliente" style="display: none;">
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">👤 Datos del Cliente</label>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Nombre del Cliente</label>
+                                                <input type="text" class="form-control" id="clienteNombre" placeholder="Ej: Juan Pérez">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Cédula/Identificación</label>
+                                                <input type="text" class="form-control" id="clienteCedula" placeholder="Ej: 1234567890">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Teléfono</label>
+                                                <input type="tel" class="form-control" id="clienteTelefono" placeholder="Ej: +34 612 345 678">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Medio de Pago</label>
+                                                <select class="form-select" id="clienteMedioPago">
+                                                    <option value="Efectivo">💵 Efectivo</option>
+                                                    <option value="Tarjeta Crédito">💳 Tarjeta Crédito</option>
+                                                    <option value="Tarjeta Débito">💳 Tarjeta Débito</option>
+                                                    <option value="Transferencia Bancaria">🏦 Transferencia Bancaria</option>
+                                                    <option value="Cheque">📋 Cheque</option>
+                                                    <option value="PayPal">📱 PayPal</option>
+                                                    <option value="Otro">❓ Otro</option>
+                                                </select>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">📧 Correo Electrónico del Cliente</label>
+                                                <input type="email" class="form-control" id="clienteEmail" placeholder="cliente@ejemplo.com">
+                                            </div>
+                                            <hr>
+                                        </div>
+                                        
                                         <div class="mb-3">
                                             <label class="form-label">Producto</label>
                                             <select class="form-select" id="productoMovimiento" required>
@@ -256,6 +347,87 @@
                     <div class="card border-0">
                         <div class="card-body">
                             <div class="row" id="categoriasContainer">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Empleados View -->
+                <div id="empleadosView" class="view-section" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="bi bi-people"></i> Gestión de Empleados</h2>
+                        <button class="btn btn-primary" onclick="app.abrirModalEmpleado()">
+                            <i class="bi bi-person-plus"></i> Agregar Empleado
+                        </button>
+                    </div>
+
+                    <div class="card border-0">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th><i class="bi bi-person"></i> Nombre</th>
+                                            <th><i class="bi bi-card-text"></i> Cédula</th>
+                                            <th><i class="bi bi-envelope"></i> Email</th>
+                                            <th><i class="bi bi-telephone"></i> Teléfono</th>
+                                            <th><i class="bi bi-briefcase"></i> Rol</th>
+                                            <th><i class="bi bi-person-badge"></i> Usuario</th>
+                                            <th><i class="bi bi-calendar"></i> Fecha Alta</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="empleadosTableBody">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clientes View -->
+                <div id="clientesView" class="view-section" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h2><i class="bi bi-person-vcard"></i> Gestión de Clientes/Compradores</h2>
+                        <div>
+                            <button class="btn btn-primary me-2" onclick="app.abrirModalCliente()">
+                                <i class="bi bi-person-plus"></i> Agregar Cliente
+                            </button>
+                            <button class="btn btn-success" onclick="app.exportarClientesExcel()">
+                                <i class="bi bi-file-earmark-spreadsheet"></i> Descargar Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <div class="card border-0 bg-light">
+                                <div class="card-body">
+                                    <input type="text" class="form-control" id="clienteBuscar" placeholder="Buscar por nombre, cédula o email..." onkeyup="app.filtrarClientes()">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card border-0">
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th><i class="bi bi-person"></i> Nombre</th>
+                                            <th><i class="bi bi-card-text"></i> Cédula</th>
+                                            <th><i class="bi bi-envelope"></i> Email</th>
+                                            <th><i class="bi bi-telephone"></i> Teléfono</th>
+                                            <th><i class="bi bi-map"></i> Dirección</th>
+                                            <th><i class="bi bi-cash-coin"></i> Total Gastado</th>
+                                            <th><i class="bi bi-calendar"></i> Fecha Registro</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="clientesTableBody">
+                                    </tbody>
+                                </table>
                             </div>
                         </div>
                     </div>
@@ -351,23 +523,39 @@
                         </div>
                     </div>
 
-                    <div class="card border-0">
-                        <div class="card-header bg-light">
-                            <h6 class="mb-0"><i class="bi bi-download"></i> Exportar Datos</h6>
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="bi bi-receipt"></i> Generar Factura</h6>
+                                </div>
+                                <div class="card-body">
+                                    <button class="btn btn-primary w-100" onclick="app.abrirModalFactura()">
+                                        <i class="bi bi-printer"></i> Imprimir Factura de Compra
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                        <div class="card-body">
-                            <button class="btn btn-success me-2" onclick="app.exportarJSON()">
-                                <i class="bi bi-download"></i> Descargar JSON
-                            </button>
-                            <button class="btn btn-warning me-2" onclick="app.exportarCSV()">
-                                <i class="bi bi-download"></i> Descargar CSV
-                            </button>
-                            <button class="btn btn-info me-2" onclick="app.exportarExcel()">
-                                <i class="bi bi-file-earmark-spreadsheet"></i> Descargar Excel
-                            </button>
-                            <button class="btn btn-danger" onclick="app.limpiarTodo()">
-                                <i class="bi bi-trash"></i> Limpiar Todo
-                            </button>
+                        <div class="col-md-6">
+                            <div class="card border-0">
+                                <div class="card-header bg-light">
+                                    <h6 class="mb-0"><i class="bi bi-download"></i> Exportar Datos</h6>
+                                </div>
+                                <div class="card-body">
+                                    <button class="btn btn-success me-2" onclick="app.exportarJSON()">
+                                        <i class="bi bi-download"></i> Descargar JSON
+                                    </button>
+                                    <button class="btn btn-warning me-2" onclick="app.exportarCSV()">
+                                        <i class="bi bi-download"></i> Descargar CSV
+                                    </button>
+                                    <button class="btn btn-info me-2" onclick="app.exportarExcel()">
+                                        <i class="bi bi-file-earmark-spreadsheet"></i> Descargar Excel
+                                    </button>
+                                    <button class="btn btn-danger" onclick="app.limpiarTodo()">
+                                        <i class="bi bi-trash"></i> Limpiar Todo
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                         </div>
@@ -440,6 +628,78 @@
     </div>
 
     <!-- Modales -->
+    <!-- Factura Modal -->
+    <div class="modal fade" id="facturaModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title"><i class="bi bi-receipt"></i> Visualizar y Imprimir Facturas</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="facturaForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Búsqueda por Cédula/Identificación</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="facturaBuscarCedula" placeholder="Ingresa la cédula del cliente" onkeyup="app.buscarFacturasPorCedula()">
+                                <button type="button" class="btn btn-outline-secondary" onclick="app.buscarFacturasPorCedula()">
+                                    <i class="bi bi-search"></i> Buscar
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info d-none" id="facturaAlertaBusqueda">
+                            <i class="bi bi-info-circle"></i> <span id="facturaTextoAlerta"></span>
+                        </div>
+
+                        <!-- Resultados de búsqueda -->
+                        <div id="facturaResultados" class="mb-3">
+                        </div>
+
+                        <!-- Información del cliente encontrado -->
+                        <div id="facturaClienteInfo" class="d-none mb-3 p-3 bg-light rounded">
+                            <h6>👤 Datos del Cliente</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Nombre:</strong> <span id="facturaClienteNombre"></span></p>
+                                    <p><strong>Cédula:</strong> <span id="facturaClienteCedula"></span></p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Teléfono:</strong> <span id="facturaClienteTelefono"></span></p>
+                                    <p><strong>Total Facturas:</strong> <span id="facturaClienteTotal" class="badge bg-primary"></span></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lista de facturas del cliente -->
+                        <div id="facturaListaVentas">
+                        </div>
+
+                        <!-- Email del cliente para envío de factura -->
+                        <div id="facturaEmailSection" class="d-none mt-3 pt-3 border-top">
+                            <label class="form-label fw-bold">📧 Enviar Factura por Email</label>
+                            <div class="input-group">
+                                <input type="email" class="form-control" id="facturaEmailCliente" placeholder="Correo del cliente" required>
+                                <button type="button" class="btn btn-success" id="btnEnviarEmail" onclick="app.enviarFacturaPorEmail()">
+                                    <i class="bi bi-envelope-heart"></i> Enviar Factura
+                                </button>
+                            </div>
+                            <small class="text-muted d-block mt-2">
+                                <i class="bi bi-info-circle"></i> La factura será enviada automáticamente al correo del cliente
+                            </small>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-success d-none" id="btnDescargarPDF" onclick="app.descargarFacturaAsPDF()">
+                        <i class="bi bi-file-pdf"></i> Descargar PDF
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Producto Modal -->
     <div class="modal fade" id="productoModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
@@ -521,7 +781,391 @@
         </div>
     </div>
 
+    <!-- Modal Detalle de Producto -->
+    <div class="modal fade" id="detalleProductoModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title" id="detalleProductoNombre">Nombre Producto</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Código</h6>
+                            <p id="detalleProductoCodigo" class="fw-bold">TEC-001</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Categoría</h6>
+                            <p id="detalleProductoCategoria"><span class="badge bg-secondary">Tech</span></p>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Precio Unitario</h6>
+                            <p id="detalleProductoPrecio" class="fw-bold text-success fs-5">$2,500.00</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Stock Disponible</h6>
+                            <p id="detalleProductoStock" class="fw-bold text-info fs-5">10 unidades</p>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <h6 class="text-muted">Descripción</h6>
+                        <p id="detalleProductoDescripcion" style="white-space: pre-wrap;">Sin descripción disponible</p>
+                    </div>
+
+                    <hr>
+
+                    <div class="mb-3">
+                        <h6 class="mb-2">Agregar al Carrito</h6>
+                        <div class="input-group">
+                            <button class="btn btn-outline-secondary" type="button" onclick="app.disminuirCantidadModal()">
+                                <i class="bi bi-dash"></i>
+                            </button>
+                            <input type="number" class="form-control text-center" id="detalleProductoCantidad" value="1" min="1">
+                            <button class="btn btn-outline-secondary" type="button" onclick="app.aumentarCantidadModal()">
+                                <i class="bi bi-plus"></i>
+                            </button>
+                            <button class="btn btn-success" onclick="app.agregarAlCarrito()">
+                                <i class="bi bi-cart-plus"></i> Agregar al Carrito
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Carrito de Compras -->
+    <div class="modal fade" id="carritoModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title"><i class="bi bi-cart3"></i> Carrito de Compras</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="carritoContenido"></div>
+                    <div id="carritoVacio" class="text-center py-5">
+                        <i class="bi bi-cart-x" style="font-size: 48px; color: #ccc;"></i>
+                        <p class="text-muted mt-2">Tu carrito está vacío</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <div class="me-auto">
+                        <h6 class="text-muted mb-0">Subtotal: <span id="carritoSubtotal" class="fw-bold text-success">$0.00</span></h6>
+                    </div>
+                    <button type="button" class="btn btn-secondary" onclick="app.continuarComprando()">Continuar Comprando</button>
+                    <button type="button" class="btn btn-primary" onclick="app.abrirModalClienteCompra()" id="btnComprar" style="display: none;">
+                        <i class="bi bi-check-circle"></i> Procesar Compra
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Datos del Cliente para Compra -->
+    <div class="modal fade" id="clienteCompraModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title"><i class="bi bi-person-check"></i> Datos del Cliente</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="clienteCompraForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Nombre del Cliente</label>
+                            <input type="text" class="form-control" id="clienteCompra_nombre" placeholder="Ej: Juan Pérez" required>
+                        </div>
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Cédula/ID</label>
+                                <input type="text" class="form-control" id="clienteCompra_cedula" placeholder="Ej: 1234567890">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Teléfono</label>
+                                <input type="text" class="form-control" id="clienteCompra_telefono" placeholder="Ej: +34 612 345 678">
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Correo Electrónico</label>
+                            <input type="email" class="form-control" id="clienteCompra_email" placeholder="cliente@ejemplo.com">
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">Medio de Pago</label>
+                            <select class="form-select" id="clienteCompra_medioPago" required>
+                                <option value="">Seleccionar...</option>
+                                <option value="Efectivo">💵 Efectivo</option>
+                                <option value="Tarjeta Crédito">💳 Tarjeta Crédito</option>
+                                <option value="Tarjeta Débito">🏧 Tarjeta Débito</option>
+                                <option value="Transferencia">🏦 Transferencia</option>
+                                <option value="Cheque">📄 Cheque</option>
+                            </select>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> El email es opcional. Si lo ingresas, podremos enviar la factura directamente.
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="app.confirmarCompra()">
+                        <i class="bi bi-bag-check"></i> Confirmar Compra
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Confirmación Agregar al Carrito -->
+    <div class="modal fade" id="confirmacionCarritoModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content border-success">
+                <div class="modal-body text-center py-4">
+                    <div class="mb-3">
+                        <i class="bi bi-check-circle text-success" style="font-size: 48px;"></i>
+                    </div>
+                    <h5 class="modal-title mb-2">✅ ¡Producto Agregado!</h5>
+                    <p class="text-muted mb-3">
+                        <strong id="confirmacionProductoNombre">Laptop HP 15</strong><br>
+                        <span id="confirmacionProductoCantidad">Cantidad: 2</span>
+                    </p>
+                    <p class="text-success fw-bold mb-3" id="confirmacionProductoPrecio">$5,000,000.00</p>
+                </div>
+                <div class="modal-footer justify-content-center border-top-0">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.continuarComprando()">Continuar Comprando</button>
+                    <button type="button" class="btn btn-sm btn-success" onclick="app.irAlCarrito()">
+                        <i class="bi bi-cart3"></i> Ver Carrito
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Filtros Avanzados -->
+    <div class="modal fade" id="filtrosAvanzadosModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title"><i class="bi bi-funnel"></i> Filtros Avanzados</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Rango de Precio</label>
+                        <div class="input-group">
+                            <span class="input-group-text">$</span>
+                            <input type="number" class="form-control" id="filtro_precioMin" placeholder="Precio mínimo">
+                            <span class="input-group-text">-</span>
+                            <input type="number" class="form-control" id="filtro_precioMax" placeholder="Precio máximo">
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Stock</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="filtro_conStock" checked>
+                            <label class="form-check-label" for="filtro_conStock">
+                                Mostrar solo con stock
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="filtro_stockBajo">
+                            <label class="form-check-label" for="filtro_stockBajo">
+                                Solo productos con stock bajo
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Estado</label>
+                        <select class="form-select" id="filtro_estado">
+                            <option value="">Todos</option>
+                            <option value="Normal">Normal</option>
+                            <option value="Bajo Stock">Bajo Stock</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-primary" onclick="app.aplicarFiltrosAvanzados()">
+                        <i class="bi bi-check"></i> Aplicar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Reportes -->
+    <div class="modal fade" id="reportesModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title"><i class="bi bi-file-earmark-pdf"></i> Generar Reportes</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-0 bg-light p-3 cursor-pointer" onclick="app.generarReporte('inventario')">
+                                <h6><i class="bi bi-boxes text-primary"></i> Inventario Completo</h6>
+                                <small class="text-muted">Stock actual de todos los productos</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-0 bg-light p-3 cursor-pointer" onclick="app.generarReporte('ventas')">
+                                <h6><i class="bi bi-cash-coin text-success"></i> Reporte de Ventas</h6>
+                                <small class="text-muted">Ventas por período</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-0 bg-light p-3 cursor-pointer" onclick="app.generarReporte('stockBajo')">
+                                <h6><i class="bi bi-exclamation-triangle text-warning"></i> Stock Bajo</h6>
+                                <small class="text-muted">Productos por debajo de stock mínimo</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="card border-0 bg-light p-3 cursor-pointer" onclick="app.generarReporte('clientes')">
+                                <h6><i class="bi bi-person-check text-info"></i> Clientes Frecuentes</h6>
+                                <small class="text-muted">Clientes y su historial de compras</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Historial de Precios -->
+    <div class="modal fade" id="historialPreciosModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title"><i class="bi bi-graph-up"></i> Historial de Precios</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <select class="form-select" id="selectProductoHistorial" onchange="app.mostrarHistorialProducto()">
+                            <option value="">Seleccionar producto...</option>
+                        </select>
+                    </div>
+                    <div id="contenidoHistorialPrecios"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Agregar/Editar Empleado -->
+    <div class="modal fade" id="empleadoModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title" id="empleadoModalTitle"><i class="bi bi-person-plus"></i> Agregar Empleado</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="empleadoForm">
+                        <div class="mb-3">
+                            <label class="form-label" for="empleadoNombre">Nombre Completo</label>
+                            <input type="text" class="form-control" id="empleadoNombre" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="empleadoCedula">Cédula</label>
+                            <input type="text" class="form-control" id="empleadoCedula" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="empleadoEmail">Email</label>
+                            <input type="email" class="form-control" id="empleadoEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="empleadoTelefono">Teléfono</label>
+                            <input type="tel" class="form-control" id="empleadoTelefono" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="empleadoRol">Rol</label>
+                            <select class="form-select" id="empleadoRol" required>
+                                <option value="">Seleccionar rol...
+                                <option value="vendedor">Vendedor</option>
+                                <option value="almacenista">Almacenista</option>
+                                <option value="supervisor">Supervisor</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="empleadoUsuario">Usuario (Login)</label>
+                            <input type="text" class="form-control" id="empleadoUsuario" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="empleadoPassword">Contraseña</label>
+                            <input type="password" class="form-control" id="empleadoPassword">
+                            <small class="text-muted">Dejar en blanco para generar automáticamente</small>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="app.guardarEmpleado()">Guardar Empleado</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cliente Modal -->
+    <div class="modal fade" id="clienteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h5 class="modal-title" id="clienteModalTitle"><i class="bi bi-person-plus"></i> Agregar Cliente</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="clienteForm">
+                        <div class="mb-3">
+                            <label class="form-label" for="clienteNombre">Nombre Completo</label>
+                            <input type="text" class="form-control" id="clienteNombre" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="clienteCedula">Cédula/Identificación</label>
+                            <input type="text" class="form-control" id="clienteCedula" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="clienteEmail">Email</label>
+                            <input type="email" class="form-control" id="clienteEmail" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="clienteTelefono">Teléfono</label>
+                            <input type="tel" class="form-control" id="clienteTelefono" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="clienteDireccion">Dirección</label>
+                            <textarea class="form-control" id="clienteDireccion" rows="2"></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" onclick="app.guardarCliente()">Guardar Cliente</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="script.js"></script>
 </body>
 </html>

@@ -1,9 +1,9 @@
 # 📦 SIST INVENT - Sistema de Gestión de Inventario Empresarial
 
-**Versión:** 1.0.0  
+**Versión:** 1.1.0  
 **Última actualización:** 12 de Febrero, 2026  
 **Autor:** Desarrollador Senior Frontend  
-**Tecnologías:** HTML5 | CSS3 | JavaScript Vanilla | Bootstrap 5 | localStorage
+**Tecnologías:** HTML5 | CSS3 | JavaScript Vanilla | Bootstrap 5 | localStorage | EmailJS
 
 ---
 
@@ -20,6 +20,8 @@
 - ✅ Dashboard interactivo con estadísticas
 - ✅ 🆕 Gráficas visuales con Chart.js (Ventas, Productos, Stock)
 - ✅ 🆕 Panel de Estadísticas con 5 gráficos interactivos
+- ✅ 🆕 Facturación con asociación a clientes por cédula
+- ✅ 🆕 Envío de facturas electrónicas por Email (EmailJS)
 - ✅ Exportación a JSON, CSV y Excel
 - ✅ Sistema de roles (Administrador y Empleado)
 - ✅ Persistencia total en localStorage
@@ -580,7 +582,97 @@ Todos los datos se guardan automáticamente en el **localStorage del navegador**
 
 ---
 
-## 📄 Licencia
+## � Configuración de Envío de Facturas por Email (IMPORTANTE)
+
+La aplicación incluye funcionalidad para enviar facturas electrónicas por correo usando **EmailJS**. Para activar esta función, sigue estos pasos:
+
+### 1️⃣ Crear una Cuenta en EmailJS
+1. Ve a https://www.emailjs.com/
+2. Regístrate con tu cuenta de Google, GitHub o email
+3. Completa la verificación de email
+
+### 2️⃣ Configurar un Servicio de Email
+1. En el panel de EmailJS, ve a **Email Services**
+2. Haz clic en "Create New Service"
+3. Selecciona **Gmail** (recomendado) o tu proveedor preferido
+4. Sigue las instrucciones para conectar tu cuenta de email
+5. **Guarda el Service ID** (ej: `service_abc123xyz`)
+
+### 3️⃣ Crear un Email Template
+1. En el panel, ve a **Email Templates**
+2. Haz clic en "Create New Template"
+3. Configura el template con los siguientes campos:
+```
+Nombre del Template: Template Facturas
+(ej: template_factura_12345)
+
+Contenido del Email:
+Subject: Factura de Compra - {{company_name}}
+
+From Email: tu-email@gmail.com
+
+To Email: {{to_email}}
+
+Template Content (HTML):
+<h2>Estimado/a {{to_name}}</h2>
+<p>Adjunto encontrará su factura de compra.</p>
+
+<h3>Detalles de la Factura:</h3>
+<ul>
+  <li><strong>Cédula:</strong> {{cedula}}</li>
+  <li><strong>Teléfono:</strong> {{phone}}</li>
+</ul>
+
+<h3>Factura:</h3>
+{{{invoice_html}}}
+
+<p>{{message}}</p>
+
+<p><strong>SIST INVENT</strong> - Sistema de Gestión de Inventario</p>
+```
+
+4. Guarda el template y **copia el Template ID**
+
+### 4️⃣ Obtener la Public Key
+1. Ve a **Account** → **API Keys**
+2. Copia tu **Public Key** (comienza con "pk_" o similar)
+
+### 5️⃣ Actualizar los IDs en la Aplicación
+
+Abre el archivo `script.js` y busca la línea 29:
+
+```javascript
+emailjs.init('SIST_INVENT_APP_001'); // Reemplaza con tu Public Key
+```
+
+Reemplázala con:
+```javascript
+emailjs.init('tu_public_key_aqui');
+```
+
+Luego busca el método `enviarFacturaPorEmail()` (línea ~1780) y actualiza:
+
+```javascript
+emailjs.send('service_default', 'template_factura', templateParams)
+```
+
+Con tus IDs reales:
+```javascript
+emailjs.send('service_abc123xyz', 'template_factura_12345', templateParams)
+```
+
+### 6️⃣ Prueba la Funcionalidad
+1. Registra una venta con cliente (con email válido)
+2. Ve a la sección **Facturas por Cliente**
+3. Busca al cliente por cédula
+4. Verifica que aparezca un campo de email
+5. Haz clic en **Enviar Factura** ✉️
+
+**Nota:** EmailJS ofrece un plan gratuito con límite de 200 emails/mes. Para más información sobre planes, visita https://www.emailjs.com/pricing/
+
+---
+
+## �📄 Licencia
 
 Este proyecto es de uso educativo y empresarial.  
 Puedes usarlo, modificarlo y distribuirlo libremente.
@@ -599,6 +691,11 @@ Desarrollado con:
 ---
 
 **Última actualización:** 12 de Febrero, 2026  
-**Versión:** 1.0.1  
+**Versión:** 1.1.0  
 **Estado:** ✅ Producción
-**Cambios Recientes:** 🆕 Estadísticas y Gráficas Implementadas
+**Cambios Recientes:** 
+- 🆕 Facturación electrónica con cliente por cédula
+- 🆕 Envío de facturas por Email (EmailJS integrado)
+- 🆕 Campo de email en registro de clientes
+- ✨ Búsqueda de facturas por cédula del cliente
+- ✨ Impresión individual y múltiple de facturas
